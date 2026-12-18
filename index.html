@@ -1,0 +1,1769 @@
+<!DOCTYPE html>
+<html lang="id" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#111215">
+    <meta name="description" content="Simulator camcorder retro Hi8 / VHS dengan kamera real-time, efek analog, dan rekam video langsung dari browser.">
+    <link rel="manifest" href="manifest.webmanifest">
+    <link rel="icon" type="image/svg+xml" href="icons/favicon.svg">
+    <link rel="apple-touch-icon" href="icons/icon-192.png">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <title>Handycam Hi8 & VHS Studio - Simulator Camcorder Retro</title>
+    <!-- Tailwind CSS -->
+    <link rel="stylesheet" href="tailwind.css">
+    <!-- Google Fonts: VCR OSD Mono style (VT323 & Share Tech Mono & Inter) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Share+Tech+Mono&family=VT323&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="lucide.min.js"></script>
+
+    <style>
+        /* Custom Retro Camcorder Styling */
+        :root {
+            --cam-body: #1e2024;
+            --cam-panel: #272a30;
+            --cam-accent: #f59e0b;
+            --vcr-font: 'VT323', 'Share Tech Mono', monospace;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #111215;
+            color: #e5e7eb;
+            background-image: radial-gradient(#262930 1px, transparent 1px);
+            background-size: 20px 20px;
+        }
+
+        .font-vcr {
+            font-family: var(--vcr-font);
+            letter-spacing: 0.05em;
+        }
+
+        /* Metallic & Plastic Camcorder Texture */
+        .camcorder-chassis {
+            background: linear-gradient(145deg, #2b2e36, #1b1d22);
+            box-shadow: 
+                0 25px 50px -12px rgba(0, 0, 0, 0.85),
+                inset 0 1px 1px rgba(255, 255, 255, 0.12),
+                inset 0 -2px 5px rgba(0, 0, 0, 0.6);
+            border: 1px solid #363a45;
+        }
+
+        .lcd-bezel {
+            background: #0d0e11;
+            box-shadow: 
+                inset 0 4px 15px rgba(0, 0, 0, 0.95),
+                0 1px 0 rgba(255, 255, 255, 0.08);
+            border: 3px solid #16181d;
+        }
+
+        /* Tactile Retro Buttons */
+        .retro-btn {
+            background: linear-gradient(180deg, #3a3f4b 0%, #262932 100%);
+            box-shadow: 
+                0 3px 0 #14161b,
+                0 4px 6px rgba(0,0,0,0.4),
+                inset 0 1px 0 rgba(255,255,255,0.15);
+            border: 1px solid #454b59;
+            transition: all 0.08s ease;
+        }
+
+        .retro-btn:active, .retro-btn.active {
+            transform: translateY(2px);
+            box-shadow: 
+                0 1px 0 #14161b,
+                0 2px 3px rgba(0,0,0,0.4),
+                inset 0 1px 2px rgba(0,0,0,0.5);
+        }
+
+        .retro-btn.active-amber {
+            background: linear-gradient(180deg, #d97706 0%, #b45309 100%);
+            border-color: #f59e0b;
+            color: #fff;
+        }
+
+        .retro-btn-rec {
+            background: linear-gradient(180deg, #dc2626 0%, #991b1b 100%);
+            box-shadow: 
+                0 3px 0 #450a0a,
+                0 4px 8px rgba(220, 38, 38, 0.35),
+                inset 0 1px 0 rgba(255,255,255,0.25);
+            border: 1px solid #ef4444;
+        }
+
+        .retro-btn-rec:active {
+            transform: translateY(2px);
+            box-shadow: 0 1px 0 #450a0a;
+        }
+
+        /* Custom Range Sliders */
+        input[type="range"].cam-slider {
+            -webkit-appearance: none;
+            appearance: none;
+            background: #14161a;
+            height: 6px;
+            border-radius: 999px;
+            border: 1px solid #323640;
+            box-shadow: inset 0 1px 3px rgba(0,0,0,0.8);
+        }
+
+        input[type="range"].cam-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 16px;
+            height: 16px;
+            border-radius: 4px;
+            background: linear-gradient(180deg, #f3f4f6 0%, #9ca3af 100%);
+            border: 1px solid #4b5563;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.6);
+            cursor: pointer;
+        }
+
+        input[type="range"].cam-slider::-webkit-slider-thumb:hover {
+            background: linear-gradient(180deg, #fbbf24 0%, #d97706 100%);
+            border-color: #fef3c7;
+        }
+
+        /* Custom Scrollbar for Control Panel */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #181a1f;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #373c47;
+            border-radius: 3px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #4b5262;
+        }
+
+        /* Subtle CRT glass reflection on canvas wrapper */
+        .crt-reflection::after {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(135deg, rgba(255,255,255,0.06) 0%, rgba(255,255,255,0) 45%);
+            pointer-events: none;
+            border-radius: inherit;
+        }
+
+        @keyframes pulse-rec {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.25; }
+        }
+        .animate-rec {
+            animation: pulse-rec 1.2s infinite ease-in-out;
+        }
+    
+        /* ===== Tambahan mobile-first ===== */
+        html, body { overscroll-behavior: none; -webkit-tap-highlight-color: transparent; }
+        header { padding-top: env(safe-area-inset-top, 0px); }
+        #canvasWrapper { touch-action: pan-y; }
+        .desk-only { display: none !important; }
+        input[type="range"].cam-slider::-moz-range-thumb { width:16px; height:16px; border-radius:4px; background:#d1d5db; border:1px solid #4b5563; }
+        .dock-btn { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; min-height:56px; font-size:11px; font-weight:600; color:#d4d4d8; border-radius:12px; }
+        .dock-btn:active { background:#27272a; }
+        .dock-btn.on { color:#fbbf24; }
+        .dock-rec { width:68px; height:68px; margin:-16px auto 0; border-radius:999px; border:4px solid #f4f4f5; background:#18181b; display:flex; align-items:center; justify-content:center; box-shadow:0 4px 14px rgba(0,0,0,.6); }
+        .dock-rec .dot { width:46px; height:46px; border-radius:999px; background:#dc2626; transition:all .15s ease; }
+        .dock-rec:active .dot { transform:scale(.9); }
+        .dock-rec.is-rec .dot { width:26px; height:26px; border-radius:6px; animation:pulse-rec 1.2s infinite ease-in-out; }
+        @media (max-width:1023px) {
+            body { padding-bottom: calc(84px + env(safe-area-inset-bottom, 0px)); }
+            input[type="range"].cam-slider { height:12px; touch-action:pan-y; }
+            input[type="range"].cam-slider::-webkit-slider-thumb { width:30px; height:30px; border-radius:50%; }
+            input[type="range"].cam-slider::-moz-range-thumb { width:30px; height:30px; border-radius:50%; }
+            input[type="checkbox"] { width:26px !important; height:26px !important; flex-shrink:0; }
+            select, input[type="text"] { font-size:16px !important; min-height:44px; }
+            .tab-btn { min-height:48px; }
+            #btnPlayPause, #btnStop, #btnMute, #btnAspect { min-height:44px; min-width:44px; }
+            #controlDeck { position:fixed; left:0; right:0; bottom:0; z-index:40; max-height:48vh; overflow-y:auto; border-radius:22px 22px 0 0; transform:translateY(110%); transition:transform .25s ease; padding-bottom:calc(16px + env(safe-area-inset-bottom, 0px)); }
+            #controlDeck.open { transform:translateY(0); }
+        }
+        @media (min-width:1024px) { .desk-only { display:flex !important; } }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between selection:bg-amber-500 selection:text-black">
+
+    <!-- Hidden Source Video & Audio Elements -->
+    <video id="sourceVideo" playsinline crossorigin="anonymous" class="hidden" loop></video>
+
+    <!-- Toast Notification Container (Replaces alert()) -->
+    <div id="toastContainer" class="fixed top-4 right-4 z-50 flex flex-col gap-2 pointer-events-none max-w-sm w-full px-4 sm:px-0"></div>
+
+    <!-- Top Header / Camcorder Branding Bar -->
+    <header class="border-b border-zinc-800/90 bg-zinc-950/80 backdrop-blur-md sticky top-0 z-30">
+        <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-500 to-orange-700 flex items-center justify-center shadow-lg shadow-amber-500/20 border border-amber-400/30">
+                    <i data-lucide="video" class="w-5 h-5 text-white"></i>
+                </div>
+                <div>
+                    <div class="flex items-center gap-2">
+                        <h1 class="font-bold text-base sm:text-lg tracking-tight text-white">HANDYCAM <span class="text-amber-400 font-vcr text-xl tracking-wider">Hi8 / VHS</span> STUDIO</h1>
+                        <span class="hidden sm:inline-block text-[10px] font-mono uppercase px-2 py-0.5 rounded bg-zinc-800 text-amber-400 border border-zinc-700">CCD-TRV98</span>
+                    </div>
+                    <p class="hidden sm:block text-xs text-zinc-400">Simulator Efek Kamera Analog & Pita Magnetik 90-an</p>
+                </div>
+            </div>
+
+            <!-- Input Source Switcher Buttons -->
+            <div class="hidden lg:flex items-center gap-2">
+                <label for="videoUpload" class="retro-btn cursor-pointer px-3 py-2 rounded-lg text-xs sm:text-sm font-medium text-zinc-100 flex items-center gap-2 hover:text-amber-300" title="Unggah video MOV, MP4, atau WebM">
+                    <i data-lucide="upload" class="w-4 h-4 text-amber-400"></i>
+                    <span>Pilih Video (.MOV/.MP4)</span>
+                    <input type="file" id="videoUpload" accept=".mov,video/quicktime,.mp4,video/mp4,.webm,video/webm,video/*" class="hidden">
+                </label>
+
+                <button id="btnWebcam" class="retro-btn px-3 py-2 rounded-lg text-xs sm:text-sm font-medium text-zinc-100 flex items-center gap-2 hover:text-emerald-300">
+                    <i data-lucide="camera" class="w-4 h-4 text-emerald-400"></i>
+                    <span id="webcamBtnText">Live Webcam</span>
+                </button>
+
+                <button id="btnDemoMode" class="retro-btn px-3 py-2 rounded-lg text-xs sm:text-sm font-medium text-zinc-300 hidden md:flex items-center gap-1.5" title="Gunakan sinyal uji coba analog">
+                    <i data-lucide="tv" class="w-4 h-4 text-sky-400"></i>
+                    <span>Test Signal</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Camcorder Workspace -->
+    <main class="flex-1 max-w-7xl w-full mx-auto p-3 sm:p-5 lg:p-6 grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+
+        <!-- LEFT COLUMN: LCD Viewfinder & Transport Controls (7 cols on lg) -->
+        <div class="lg:col-span-7 flex flex-col gap-4">
+            
+            <!-- Camcorder LCD Body Frame -->
+            <div class="camcorder-chassis rounded-2xl p-3 sm:p-5">
+                <!-- Top Viewfinder Status Strip -->
+                <div class="flex items-center justify-between mb-3 px-1">
+                    <div class="flex items-center gap-2">
+                        <span id="tallyLight" class="w-2.5 h-2.5 rounded-full bg-red-600 shadow-[0_0_8px_#dc2626]"></span>
+                        <span class="text-[11px] font-mono tracking-widest text-zinc-400 uppercase">LCD VIEWFINDER • COLOR 2.5"</span>
+                    </div>
+                    <div class="flex items-center gap-3 text-[11px] font-mono text-zinc-400">
+                        <span id="resIndicator">640×480</span>
+                        <span class="text-amber-400/90" id="fpsIndicator">60 FPS</span>
+                    </div>
+                </div>
+
+                <!-- LCD Screen Bezel -->
+                <div class="lcd-bezel rounded-xl p-1.5 sm:p-2 relative overflow-hidden">
+                    <!-- Aspect Ratio Container -->
+                    <div id="canvasWrapper" class="relative w-full aspect-[4/3] bg-black rounded-lg overflow-hidden crt-reflection flex items-center justify-center">
+                        <canvas id="outputCanvas" class="w-full h-full object-contain block"></canvas>
+
+                        <!-- Tombol mulai kamera (mobile-friendly) -->
+                        <div id="startOverlay" class="absolute inset-0 z-10 flex items-end justify-center pb-5 pointer-events-none">
+                            <button id="btnStartCam" class="pointer-events-auto retro-btn active-amber px-6 py-3.5 rounded-full text-sm font-bold flex items-center gap-2 shadow-xl">
+                                <i data-lucide="camera" class="w-5 h-5"></i><span>Nyalakan Kamera</span>
+                            </button>
+                        </div>
+                        <!-- Balik kamera depan/belakang -->
+                        <button id="btnFlip" style="display:none" aria-label="Balik kamera" class="absolute top-2 right-2 z-10 w-12 h-12 rounded-full bg-black/55 border border-white/25 text-white items-center justify-center">
+                            <i data-lucide="switch-camera" class="w-6 h-6"></i>
+                        </button>
+
+                        <!-- Empty State / Dropzone Overlay -->
+                        <div id="dropOverlay" class="absolute inset-0 bg-black/60 backdrop-blur-[2px] flex flex-col items-center justify-center p-6 text-center transition-opacity duration-300 pointer-events-none opacity-0">
+                            <div class="w-14 h-14 rounded-2xl bg-amber-500/20 border border-amber-400/40 flex items-center justify-center mb-3">
+                                <i data-lucide="film" class="w-7 h-7 text-amber-400"></i>
+                            </div>
+                            <p class="font-vcr text-2xl text-amber-300 tracking-wider">LEPASKAN FILE VIDEO DI SINI</p>
+                            <p class="text-xs text-zinc-300 mt-1">Mendukung MOV (QuickTime), MP4, dan WebM</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Timeline Scrubber & Playback Transport -->
+                <div class="mt-4 bg-zinc-900/90 border border-zinc-800 rounded-xl p-3">
+                    <!-- Scrubber Bar -->
+                    <div class="flex items-center gap-3 mb-3">
+                        <span id="currentTimeDisplay" class="font-mono text-xs text-amber-400 w-12 text-right">00:00</span>
+                        <input type="range" id="timelineSlider" min="0" max="100" value="0" step="0.05" class="cam-slider flex-1" disabled>
+                        <span id="durationDisplay" class="font-mono text-xs text-zinc-400 w-12">00:00</span>
+                    </div>
+
+                    <!-- Tactile Transport Buttons & Record Export -->
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <!-- Left: Playback Buttons -->
+                        <div class="flex items-center gap-1.5 sm:gap-2">
+                            <button id="btnPlayPause" class="retro-btn px-3.5 py-2 rounded-lg text-white flex items-center gap-1.5 text-xs font-semibold" title="Play / Pause">
+                                <i data-lucide="play" id="iconPlayPause" class="w-4 h-4 fill-current"></i>
+                                <span id="textPlayPause">PLAY</span>
+                            </button>
+
+                            <button id="btnStop" class="retro-btn p-2 rounded-lg text-zinc-300 hover:text-white" title="Stop / Ulang dari Awal">
+                                <i data-lucide="square" class="w-4 h-4 fill-current"></i>
+                            </button>
+
+                            <button id="btnMute" class="retro-btn p-2 rounded-lg text-zinc-300 hover:text-white" title="Mute / Unmute Audio">
+                                <i data-lucide="volume-2" id="iconVolume" class="w-4 h-4"></i>
+                            </button>
+
+                            <!-- Aspect Ratio Toggle (4:3 vs 16:9) -->
+                            <button id="btnAspect" class="retro-btn px-2.5 py-2 rounded-lg text-xs font-mono text-amber-300" title="Ubah Rasio Aspek Layar">
+                                4:3
+                            </button>
+                        </div>
+
+                        <!-- Right: Export / Record Button -->
+                        <div class="flex flex-wrap items-center gap-2">
+                            <button id="btnSnapshot" class="desk-only retro-btn px-3 py-2 rounded-lg text-xs font-medium text-zinc-200 flex items-center gap-1.5" title="Ambil Foto Frame (PNG)">
+                                <i data-lucide="aperture" class="w-4 h-4 text-sky-400"></i>
+                                <span class="hidden sm:inline">Foto</span>
+                            </button>
+
+                            <!-- Export Format Selector (MOV / WEBM / MP4) -->
+                            <div class="flex items-center bg-zinc-950 border border-zinc-700 rounded-lg px-2 py-1" title="Pilih format container export video">
+                                <span class="text-[10px] font-mono text-zinc-400 mr-1.5 uppercase">FMT:</span>
+                                <select id="ctrlExportFormat" class="bg-transparent text-xs font-mono font-bold text-amber-400 focus:outline-none cursor-pointer">
+                                    <option value="mov" class="bg-zinc-900 text-amber-400">MOV (.mov)</option>
+                                    <option value="webm" class="bg-zinc-900 text-zinc-200">WEBM (.webm)</option>
+                                    <option value="mp4" class="bg-zinc-900 text-zinc-200">MP4 (.mp4)</option>
+                                </select>
+                            </div>
+
+                            <button id="btnRecordExport" class="desk-only retro-btn-rec px-4 py-2 rounded-lg text-xs sm:text-sm font-bold text-white flex items-center gap-2 tracking-wide">
+                                <span id="recBtnDot" class="w-2.5 h-2.5 rounded-full bg-white"></span>
+                                <span id="recBtnText">REKAM / EXPORT</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Recording Progress Banner (Hidden by default) -->
+                    <div id="recordingBanner" class="hidden mt-3 pt-2.5 border-t border-red-900/50 flex flex-wrap items-center justify-between gap-2 text-xs">
+                        <div class="flex items-center gap-2 text-red-400 font-mono">
+                            <span class="w-2 h-2 rounded-full bg-red-500 animate-ping"></span>
+                            <span id="recFormatStatus">EXPORT: MOV • MEREKAM OUTPUT VIDEO (.MOV)...</span>
+                        </div>
+                        <span id="recTimer" class="font-mono font-bold text-white bg-red-950 px-2 py-0.5 rounded border border-red-700">00:00</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Preset Kamera Klasik Selector -->
+            <div class="camcorder-chassis rounded-2xl p-4">
+                <div class="flex items-center justify-between mb-3">
+                    <h2 class="text-xs font-bold uppercase tracking-wider text-zinc-300 flex items-center gap-2">
+                        <i data-lucide="sparkles" class="w-4 h-4 text-amber-400"></i>
+                        Preset Kamera & Pita Klasik
+                    </h2>
+                    <button id="btnResetParams" class="text-[11px] text-zinc-400 hover:text-amber-400 underline underline-offset-2">Reset Default</button>
+                </div>
+
+                <div class="flex overflow-x-auto snap-x gap-2.5 pb-2 sm:grid sm:grid-cols-5 sm:overflow-visible">
+                    <!-- Preset 1 -->
+                    <button data-preset="hi8" class="preset-card retro-btn min-w-[10rem] shrink-0 snap-start sm:min-w-0 active-amber p-3 rounded-xl text-left flex flex-col justify-between gap-1.5">
+                        <div class="flex items-center justify-between">
+                            <span class="font-vcr text-lg leading-none">Hi8 '98</span>
+                            <span class="text-[10px] px-1.5 py-0.2 rounded bg-black/30 font-mono">SP</span>
+                        </div>
+                        <p class="text-[11px] opacity-90 leading-tight">Sony Handycam hangat, tajam & OSD kuning.</p>
+                    </button>
+
+                    <!-- Preset 2 -->
+                    <button data-preset="vhs" class="preset-card retro-btn min-w-[10rem] shrink-0 snap-start sm:min-w-0 p-3 rounded-xl text-left flex flex-col justify-between gap-1.5">
+                        <div class="flex items-center justify-between">
+                            <span class="font-vcr text-lg leading-none text-zinc-100">VHS '92</span>
+                            <span class="text-[10px] px-1.5 py-0.2 rounded bg-black/40 text-zinc-300 font-mono">LP</span>
+                        </div>
+                        <p class="text-[11px] text-zinc-400 leading-tight">Chroma bleed berat, warna pudar & tracking.</p>
+                    </button>
+
+                    <!-- Preset 3 -->
+                    <button data-preset="nightshot" class="preset-card retro-btn min-w-[10rem] shrink-0 snap-start sm:min-w-0 p-3 rounded-xl text-left flex flex-col justify-between gap-1.5">
+                        <div class="flex items-center justify-between">
+                            <span class="font-vcr text-lg leading-none text-emerald-400">NIGHTSHOT</span>
+                            <span class="text-[10px] px-1.5 py-0.2 rounded bg-emerald-950 text-emerald-300 font-mono">0 LUX</span>
+                        </div>
+                        <p class="text-[11px] text-zinc-400 leading-tight">Inframerah hijau terang dengan grain tinggi.</p>
+                    </button>
+
+                    <!-- Preset 4 -->
+                    <button data-preset="worn" class="preset-card retro-btn min-w-[10rem] shrink-0 snap-start sm:min-w-0 p-3 rounded-xl text-left flex flex-col justify-between gap-1.5">
+                        <div class="flex items-center justify-between">
+                            <span class="font-vcr text-lg leading-none text-rose-400">PITA RUSAK</span>
+                            <span class="text-[10px] px-1.5 py-0.2 rounded bg-rose-950 text-rose-300 font-mono">ERR</span>
+                        </div>
+                        <p class="text-[11px] text-zinc-400 leading-tight">Sewaan VHS usang, distorsi parah & statis.</p>
+                    </button>
+                    <!-- Preset 5 -->
+                    <button data-preset="y2k" class="preset-card retro-btn min-w-[10rem] shrink-0 snap-start sm:min-w-0 p-3 rounded-xl text-left flex flex-col justify-between gap-1.5">
+                        <div class="flex items-center justify-between">
+                            <span class="font-vcr text-lg leading-none text-sky-300">DV '04</span>
+                            <span class="text-[10px] px-1.5 py-0.2 rounded bg-sky-950 text-sky-300 font-mono">DV</span>
+                        </div>
+                        <p class="text-[11px] text-zinc-400 leading-tight">Handycam MiniDV 2000-an: tajam, warna cerah, noise ringan.</p>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- RIGHT COLUMN: Analog Signal & OSD Control Deck (5 cols on lg) -->
+        <div id="controlDeck" class="lg:col-span-5 camcorder-chassis rounded-2xl p-4 sm:p-5 flex flex-col gap-4">
+            <div class="lg:hidden flex items-center justify-between">
+                <span class="text-sm font-bold text-zinc-100">Pengaturan Efek</span>
+                <button id="btnCloseSheet" class="retro-btn active-amber px-4 py-2 rounded-lg text-sm font-semibold">Selesai</button>
+            </div>
+            
+            <!-- Tab Navigation for Control Sections -->
+            <div class="grid grid-cols-3 gap-1.5 bg-zinc-950 p-1.5 rounded-xl border border-zinc-800">
+                <button data-tab="analog" class="tab-btn retro-btn active-amber py-2 px-2 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5">
+                    <i data-lucide="sliders" class="w-3.5 h-3.5"></i>
+                    <span>Sinyal & Pita</span>
+                </button>
+                <button data-tab="color" class="tab-btn retro-btn py-2 px-2 rounded-lg text-xs font-semibold text-zinc-300 flex items-center justify-center gap-1.5">
+                    <i data-lucide="palette" class="w-3.5 h-3.5"></i>
+                    <span>Warna & Lensa</span>
+                </button>
+                <button data-tab="osd" class="tab-btn retro-btn py-2 px-2 rounded-lg text-xs font-semibold text-zinc-300 flex items-center justify-center gap-1.5">
+                    <i data-lucide="monitor" class="w-3.5 h-3.5"></i>
+                    <span>Teks OSD</span>
+                </button>
+            </div>
+
+            <!-- TAB 1: SINYAL ANALOG & DISTORSI PITA -->
+            <div id="tab-analog" class="tab-panel flex flex-col gap-3.5">
+                <!-- Scanlines -->
+                <div class="bg-zinc-900/70 p-3 rounded-xl border border-zinc-800/80">
+                    <div class="flex justify-between text-xs mb-1.5">
+                        <label for="ctrlScanlines" class="font-medium text-zinc-200">Scanlines & Interlacing CRT</label>
+                        <span id="valScanlines" class="font-mono text-amber-400">35%</span>
+                    </div>
+                    <input type="range" id="ctrlScanlines" min="0" max="100" value="35" class="cam-slider w-full">
+                </div>
+
+                <!-- Chromatic Aberration / Chroma Bleed -->
+                <div class="bg-zinc-900/70 p-3 rounded-xl border border-zinc-800/80">
+                    <div class="flex justify-between text-xs mb-1.5">
+                        <label for="ctrlChroma" class="font-medium text-zinc-200">Chromatic Aberration (RGB Split)</label>
+                        <span id="valChroma" class="font-mono text-amber-400">25%</span>
+                    </div>
+                    <input type="range" id="ctrlChroma" min="0" max="100" value="25" class="cam-slider w-full">
+                </div>
+
+                <!-- VHS Tracking Noise & Static -->
+                <div class="bg-zinc-900/70 p-3 rounded-xl border border-zinc-800/80">
+                    <div class="flex justify-between text-xs mb-1.5">
+                        <label for="ctrlTracking" class="font-medium text-zinc-200">VHS Tracking Noise & Garis Statis</label>
+                        <span id="valTracking" class="font-mono text-amber-400">18%</span>
+                    </div>
+                    <input type="range" id="ctrlTracking" min="0" max="100" value="18" class="cam-slider w-full">
+                </div>
+
+                <!-- Tape Warping & Jitter -->
+                <div class="bg-zinc-900/70 p-3 rounded-xl border border-zinc-800/80">
+                    <div class="flex justify-between text-xs mb-1.5">
+                        <label for="ctrlWarp" class="font-medium text-zinc-200">Tape Warping & Jitter Vertikal</label>
+                        <span id="valWarp" class="font-mono text-amber-400">15%</span>
+                    </div>
+                    <input type="range" id="ctrlWarp" min="0" max="100" value="15" class="cam-slider w-full">
+                </div>
+
+                <!-- Analog Grain / Snow -->
+                <div class="bg-zinc-900/70 p-3 rounded-xl border border-zinc-800/80">
+                    <div class="flex justify-between text-xs mb-1.5">
+                        <label for="ctrlGrain" class="font-medium text-zinc-200">Noise Sensor CCD / Grain</label>
+                        <span id="valGrain" class="font-mono text-amber-400">22%</span>
+                    </div>
+                    <input type="range" id="ctrlGrain" min="0" max="100" value="22" class="cam-slider w-full">
+                </div>
+
+                <!-- Analog Audio Filter Toggle -->
+                <div class="bg-zinc-900/70 p-3 rounded-xl border border-zinc-800/80 flex items-center justify-between">
+                    <div>
+                        <div class="text-xs font-medium text-zinc-200">Filter Audio Pita Analog (Lo-Fi + Hiss)</div>
+                        <div class="text-[11px] text-zinc-400">Pangkas frekuensi tinggi ala kaset magnetik</div>
+                    </div>
+                    <input type="checkbox" id="ctrlAnalogAudio" checked class="w-4 h-4 accent-amber-500 rounded cursor-pointer">
+                </div>
+            </div>
+
+            <!-- TAB 2: COLOR GRADING & OPTIK LENSA -->
+            <div id="tab-color" class="tab-panel hidden flex-col gap-3.5">
+                <!-- Saturation -->
+                <div class="bg-zinc-900/70 p-3 rounded-xl border border-zinc-800/80">
+                    <div class="flex justify-between text-xs mb-1.5">
+                        <label for="ctrlSaturation" class="font-medium text-zinc-200">Saturasi Warna</label>
+                        <span id="valSaturation" class="font-mono text-amber-400">110%</span>
+                    </div>
+                    <input type="range" id="ctrlSaturation" min="0" max="200" value="110" class="cam-slider w-full">
+                </div>
+
+                <!-- Faded Blacks / Lift -->
+                <div class="bg-zinc-900/70 p-3 rounded-xl border border-zinc-800/80">
+                    <div class="flex justify-between text-xs mb-1.5">
+                        <label for="ctrlFade" class="font-medium text-zinc-200">Kontras Pudar (Faded Blacks)</label>
+                        <span id="valFade" class="font-mono text-amber-400">20%</span>
+                    </div>
+                    <input type="range" id="ctrlFade" min="0" max="100" value="20" class="cam-slider w-full">
+                </div>
+
+                <!-- Tint / Temperature -->
+                <div class="bg-zinc-900/70 p-3 rounded-xl border border-zinc-800/80">
+                    <div class="flex justify-between text-xs mb-1.5">
+                        <label for="ctrlWarmth" class="font-medium text-zinc-200">Temperatur Sensor (Dingin ↔ Hangat)</label>
+                        <span id="valWarmth" class="font-mono text-amber-400">+15</span>
+                    </div>
+                    <input type="range" id="ctrlWarmth" min="-50" max="50" value="15" class="cam-slider w-full">
+                </div>
+
+                <!-- Bloom / Halation -->
+                <div class="bg-zinc-900/70 p-3 rounded-xl border border-zinc-800/80">
+                    <div class="flex justify-between text-xs mb-1.5">
+                        <label for="ctrlBloom" class="font-medium text-zinc-200">Bloom / Halation Tabung Optik</label>
+                        <span id="valBloom" class="font-mono text-amber-400">30%</span>
+                    </div>
+                    <input type="range" id="ctrlBloom" min="0" max="100" value="30" class="cam-slider w-full">
+                </div>
+
+                <!-- Lens Vignette -->
+                <div class="bg-zinc-900/70 p-3 rounded-xl border border-zinc-800/80">
+                    <div class="flex justify-between text-xs mb-1.5">
+                        <label for="ctrlVignette" class="font-medium text-zinc-200">Vignette Sudut Lensa</label>
+                        <span id="valVignette" class="font-mono text-amber-400">35%</span>
+                    </div>
+                    <input type="range" id="ctrlVignette" min="0" max="100" value="35" class="cam-slider w-full">
+                </div>
+
+                <!-- NightShot IR Mode Toggle -->
+                <div class="bg-zinc-900/70 p-3 rounded-xl border border-zinc-800/80 flex items-center justify-between">
+                    <div>
+                        <div class="text-xs font-medium text-emerald-400">Mode NightShot IR (Inframerah Hijau)</div>
+                        <div class="text-[11px] text-zinc-400">Filter monokrom fosfor hijau khas Sony</div>
+                    </div>
+                    <input type="checkbox" id="ctrlNightshot" class="w-4 h-4 accent-emerald-500 rounded cursor-pointer">
+                </div>
+            </div>
+
+            <!-- TAB 3: ON-SCREEN DISPLAY (OSD) & TIMESTAMP -->
+            <div id="tab-osd" class="tab-panel hidden flex-col gap-3.5">
+                <!-- Toggle OSD Master -->
+                <div class="bg-zinc-900/70 p-3 rounded-xl border border-zinc-800/80 flex items-center justify-between">
+                    <div>
+                        <div class="text-xs font-medium text-zinc-200">Tampilkan Indikator OSD Camcorder</div>
+                        <div class="text-[11px] text-zinc-400">Ikon REC/PLAY, baterai, zoom & timecode</div>
+                    </div>
+                    <input type="checkbox" id="ctrlOsdEnabled" checked class="w-4 h-4 accent-amber-500 rounded cursor-pointer">
+                </div>
+
+                <!-- Toggle Timestamp -->
+                <div class="bg-zinc-900/70 p-3 rounded-xl border border-zinc-800/80 flex items-center justify-between">
+                    <div>
+                        <div class="text-xs font-medium text-zinc-200">Tampilkan Timestamp Tanggal & Jam</div>
+                        <div class="text-[11px] text-zinc-400">Cap tanggal retro di pojok bawah layar</div>
+                    </div>
+                    <input type="checkbox" id="ctrlTimestampEnabled" checked class="w-4 h-4 accent-amber-500 rounded cursor-pointer">
+                </div>
+
+                <!-- Custom Date & Time Text -->
+                <div class="bg-zinc-900/70 p-3 rounded-xl border border-zinc-800/80 grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <div>
+                        <label for="ctrlCustomDate" class="block text-[11px] font-medium text-zinc-300 mb-1">Teks Tanggal Retro</label>
+                        <input type="text" id="ctrlCustomDate" value="DEC. 03 1998" maxlength="16" class="w-full bg-zinc-950 border border-zinc-700 rounded-lg px-2.5 py-1.5 font-vcr text-base text-amber-300 focus:outline-none focus:border-amber-500">
+                    </div>
+                    <div>
+                        <label for="ctrlCustomTime" class="block text-[11px] font-medium text-zinc-300 mb-1">Jam Awal (Berjalan)</label>
+                        <input type="text" id="ctrlCustomTime" value="16:49:00" maxlength="12" class="w-full bg-zinc-950 border border-zinc-700 rounded-lg px-2.5 py-1.5 font-vcr text-base text-amber-300 focus:outline-none focus:border-amber-500">
+                    </div>
+                </div>
+
+                <!-- Tape Format & Mode & OSD Color -->
+                <div class="bg-zinc-900/70 p-3 rounded-xl border border-zinc-800/80 grid grid-cols-3 gap-2">
+                    <div>
+                        <label for="ctrlTapeFormat" class="block text-[11px] font-medium text-zinc-300 mb-1">Format Pita</label>
+                        <select id="ctrlTapeFormat" class="w-full bg-zinc-950 border border-zinc-700 rounded-lg px-2 py-1.5 text-xs font-mono text-zinc-200 focus:outline-none focus:border-amber-500">
+                            <option value="Hi8">Hi8</option>
+                            <option value="VHS">VHS</option>
+                            <option value="VHS-C">VHS-C</option>
+                            <option value="Video8">Video8</option>
+                            <option value="MiniDV">MiniDV</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="ctrlTapeSpeed" class="block text-[11px] font-medium text-zinc-300 mb-1">Mode Speed</label>
+                        <select id="ctrlTapeSpeed" class="w-full bg-zinc-950 border border-zinc-700 rounded-lg px-2 py-1.5 text-xs font-mono text-zinc-200 focus:outline-none focus:border-amber-500">
+                            <option value="SP">SP</option>
+                            <option value="LP">LP</option>
+                            <option value="EP">EP / SLP</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="ctrlOsdColor" class="block text-[11px] font-medium text-zinc-300 mb-1">Warna OSD</label>
+                        <select id="ctrlOsdColor" class="w-full bg-zinc-950 border border-zinc-700 rounded-lg px-2 py-1.5 text-xs font-mono text-zinc-200 focus:outline-none focus:border-amber-500">
+                            <option value="#ffd54f">Kuning Hi8</option>
+                            <option value="#f8fafc">Putih VCR</option>
+                            <option value="#4ade80">Hijau IR</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Optical Zoom Bar Simulator -->
+                <div class="bg-zinc-900/70 p-3 rounded-xl border border-zinc-800/80">
+                    <div class="flex justify-between text-xs mb-1.5">
+                        <label for="ctrlZoom" class="font-medium text-zinc-200">Simulasi Optical Zoom (W — T)</label>
+                        <span id="valZoom" class="font-mono text-amber-400">1.0x</span>
+                    </div>
+                    <input type="range" id="ctrlZoom" min="100" max="220" value="100" class="cam-slider w-full">
+                </div>
+            </div>
+
+            <!-- Hardware Status Footer inside Panel -->
+            <div class="mt-auto pt-3 border-t border-zinc-800/90 flex items-center justify-between text-[11px] text-zinc-400 font-mono">
+                <span class="flex items-center gap-1.5">
+                    <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                    DSP ENGINE: REALTIME 2D/GL
+                </span>
+                <span>STEADYSHOT: ON</span>
+            </div>
+        </div>
+    </main>
+
+    <!-- Footer Info -->
+    <footer class="hidden lg:block border-t border-zinc-800/80 bg-zinc-950/70 py-3 px-4 text-center text-xs text-zinc-500">
+        Tips: Seret & lepaskan file video (<code class="text-amber-400">.mov</code>, <code class="text-amber-400">.mp4</code>, <code class="text-amber-400">.webm</code>) langsung ke layar viewfinder, pilih format export <strong class="text-zinc-300">MOV / WEBM</strong>, lalu klik <strong class="text-zinc-300">REKAM / EXPORT</strong> untuk menyimpan video beserta audio.
+    </footer>
+
+    <!-- Dock kontrol mobile -->
+    <nav id="mobileDock" class="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-zinc-950/95 backdrop-blur border-t border-zinc-800 px-2 pt-2" style="padding-bottom:calc(8px + env(safe-area-inset-bottom, 0px))">
+        <div class="grid grid-cols-5 items-end gap-1 max-w-md mx-auto">
+            <button id="dockUpload" class="dock-btn"><i data-lucide="film" class="w-6 h-6 text-amber-400"></i><span>Video</span></button>
+            <button id="dockCam" class="dock-btn"><i data-lucide="camera" class="w-6 h-6"></i><span>Kamera</span></button>
+            <button id="dockRec" class="dock-rec" aria-label="Rekam / Stop"><span class="dot"></span></button>
+            <button id="dockPhoto" class="dock-btn"><i data-lucide="aperture" class="w-6 h-6 text-sky-400"></i><span>Foto</span></button>
+            <button id="dockFx" class="dock-btn"><i data-lucide="sliders" class="w-6 h-6 text-amber-400"></i><span>Efek</span></button>
+        </div>
+    </nav>
+
+    <!-- Main Application Logic -->
+    <script>
+        /**
+         * HANDYCAM Hi8 / VHS CAMCORDER SIMULATOR
+         * Real-time Analog Video & Audio DSP Engine
+         */
+
+        // Initialize Lucide Icons
+        lucide.createIcons();
+
+        // DOM Elements
+        const sourceVideo = document.getElementById('sourceVideo');
+        const outputCanvas = document.getElementById('outputCanvas');
+        const ctx = outputCanvas.getContext('2d', { willReadFrequently: true });
+        const canvasWrapper = document.getElementById('canvasWrapper');
+        const dropOverlay = document.getElementById('dropOverlay');
+
+        // Offscreen buffers for fast multi-pass analog effects (Chroma split, Bloom, Warping)
+        const bufferCanvas = document.createElement('canvas');
+        const bufferCtx = bufferCanvas.getContext('2d', { willReadFrequently: true });
+
+        const bloomCanvas = document.createElement('canvas');
+        const bloomCtx = bloomCanvas.getContext('2d');
+
+        // Pre-generated noise tile for high-performance analog grain
+        const noiseCanvas = document.createElement('canvas');
+        noiseCanvas.width = 256;
+        noiseCanvas.height = 256;
+        const noiseCtx = noiseCanvas.getContext('2d');
+
+        // Application State
+        const state = {
+            sourceMode: 'demo', // 'demo' | 'file' | 'webcam'
+            webcamStream: null,
+            facing: 'environment',
+            isPlaying: true,
+            isMuted: false,
+            aspectRatio: '4:3', // '4:3' | '16:9'
+            exportFormat: 'mov', // 'mov' | 'webm' | 'mp4'
+            isRecording: false,
+            recordStartTime: 0,
+            appStartTime: performance.now(),
+            frameCount: 0,
+            lastFpsTime: performance.now(),
+            currentFps: 60,
+
+            // Analog Effect Parameters
+            params: {
+                scanlines: 35,
+                chroma: 25,
+                tracking: 18,
+                warp: 15,
+                grain: 22,
+                analogAudio: true,
+
+                saturation: 110,
+                fade: 20,
+                warmth: 15,
+                bloom: 30,
+                vignette: 35,
+                nightshot: false,
+
+                osdEnabled: true,
+                timestampEnabled: true,
+                customDate: 'DEC. 03 1998',
+                customTime: '16:49:00',
+                tapeFormat: 'Hi8',
+                tapeSpeed: 'SP',
+                osdColor: '#ffd54f',
+                zoom: 100
+            }
+        };
+
+        // Presets Database
+        const PRESETS = {
+            hi8: {
+                scanlines: 35,
+                chroma: 25,
+                tracking: 15,
+                warp: 12,
+                grain: 20,
+                saturation: 115,
+                fade: 18,
+                warmth: 18,
+                bloom: 32,
+                vignette: 30,
+                nightshot: false,
+                tapeFormat: 'Hi8',
+                tapeSpeed: 'SP',
+                osdColor: '#ffd54f'
+            },
+            vhs: {
+                scanlines: 55,
+                chroma: 65,
+                tracking: 45,
+                warp: 35,
+                grain: 38,
+                saturation: 88,
+                fade: 35,
+                warmth: -8,
+                bloom: 42,
+                vignette: 45,
+                nightshot: false,
+                tapeFormat: 'VHS',
+                tapeSpeed: 'LP',
+                osdColor: '#f8fafc'
+            },
+            nightshot: {
+                scanlines: 48,
+                chroma: 15,
+                tracking: 22,
+                warp: 15,
+                grain: 68,
+                saturation: 100,
+                fade: 15,
+                warmth: 0,
+                bloom: 60,
+                vignette: 55,
+                nightshot: true,
+                tapeFormat: 'Hi8',
+                tapeSpeed: 'SP',
+                osdColor: '#4ade80'
+            },
+            y2k: {
+                scanlines: 22,
+                chroma: 10,
+                tracking: 4,
+                warp: 4,
+                grain: 14,
+                saturation: 125,
+                fade: 8,
+                warmth: -6,
+                bloom: 38,
+                vignette: 20,
+                nightshot: false,
+                tapeFormat: 'MiniDV',
+                tapeSpeed: 'SP',
+                osdColor: '#f8fafc',
+                customDate: 'JUN. 14 2004'
+            },
+            worn: {
+                scanlines: 70,
+                chroma: 85,
+                tracking: 85,
+                warp: 75,
+                grain: 60,
+                saturation: 72,
+                fade: 45,
+                warmth: -15,
+                bloom: 50,
+                vignette: 50,
+                nightshot: false,
+                tapeFormat: 'VHS',
+                tapeSpeed: 'EP',
+                osdColor: '#f8fafc'
+            }
+        };
+
+        // Web Audio API Nodes for Analog Tape Filter & Export Audio Routing
+        let audioCtx = null;
+        let mediaElementSource = null;
+        let webcamAudioSource = null;
+        let lowpassFilter = null;
+        let highpassFilter = null;
+        let hissGainNode = null;
+        let masterExportDest = null;
+
+        // MediaRecorder for Video Export
+        let mediaRecorder = null;
+        let recordedChunks = [];
+        let recTimerInterval = null;
+
+        /**
+         * Load Local Video File (Supports MOV / QuickTime, MP4, WebM)
+         */
+        function loadVideoFile(file) {
+            if (!file) return;
+
+            const fileNameLower = file.name.toLowerCase();
+            const isMovFile = fileNameLower.endsWith('.mov') || file.type === 'video/quicktime';
+            const isVideoType = file.type.startsWith('video/') || /\.(mov|mp4|webm|m4v|mkv|avi)$/i.test(fileNameLower);
+
+            if (!isVideoType) {
+                showToast('Format file tidak dikenali. Harap pilih file video (.mov, .mp4, atau .webm).', 'error');
+                return;
+            }
+
+            stopWebcamIfActive();
+            initAudioEngine();
+
+            clearSource();
+            const url = URL.createObjectURL(file);
+            state.objUrl = url;
+            sourceVideo.src = url;
+            sourceVideo.muted = false; // mute dikontrol lewat gain node, bukan elemen
+
+            sourceVideo.onloadedmetadata = () => {
+                // Check if video track actually decoded (e.g. Apple ProRes / certain HEVC MOV files may have 0x0 dimensions in some browsers)
+                if (sourceVideo.videoWidth === 0 || sourceVideo.videoHeight === 0) {
+                    showToast(
+                        isMovFile
+                            ? 'Codec video di dalam file .MOV ini (misal Apple ProRes/HEVC) tidak didukung pemutar browser. Gunakan .MOV ber-codec H.264/AAC.'
+                            : 'Track video tidak dapat didekode oleh browser.',
+                        'error'
+                    );
+                    return;
+                }
+
+                state.sourceMode = 'file';
+                const _r = sourceVideo.videoWidth / sourceVideo.videoHeight; const wantAspect = _r > 1.55 ? '16:9' : (_r < 0.8 ? '9:16' : '4:3');
+                if (state.aspectRatio !== wantAspect) {
+                    state.aspectRatio = wantAspect;
+                    document.getElementById('btnAspect').textContent = wantAspect;
+                    updateCanvasDimensions();
+                }
+                state.isPlaying = true;
+                sourceVideo.play().catch(() => {});
+                updatePlayPauseUI();
+
+                const timeline = document.getElementById('timelineSlider');
+                timeline.disabled = false;
+                timeline.max = sourceVideo.duration || 100;
+                document.getElementById('durationDisplay').textContent = formatMMSS(sourceVideo.duration);
+
+                const badge = isMovFile ? 'QuickTime MOV' : 'Video';
+                showToast(`${badge} dimuat: ${file.name} (${sourceVideo.videoWidth}×${sourceVideo.videoHeight})`, 'success');
+            };
+
+            sourceVideo.onerror = () => {
+                if (isMovFile) {
+                    showToast(
+                        'Gagal memutar file .MOV. Browser hanya mendukung .MOV dengan codec H.264/AVC (bukan Apple ProRes atau RAW).',
+                        'error'
+                    );
+                } else {
+                    showToast('Gagal memuat file video. Pastikan codec video didukung oleh browser Anda.', 'error');
+                }
+            };
+        }
+
+        /**
+         * Toggle Live Webcam Input
+         */
+        const IS_MOBILE = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Mac/.test(navigator.platform));
+        let wakeLock = null, _uiMode = null;
+
+        async function setWakeLock(on) {
+            try {
+                if (on && 'wakeLock' in navigator) wakeLock = await navigator.wakeLock.request('screen');
+                else if (wakeLock) { await wakeLock.release(); wakeLock = null; }
+            } catch (e) {}
+        }
+        document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'visible' && state.sourceMode === 'webcam') setWakeLock(true);
+        });
+
+        function syncMobileUI() {
+            const key = state.sourceMode + (state.isRecording ? '1' : '0');
+            if (key === _uiMode) return;
+            _uiMode = key;
+            const cam = state.sourceMode === 'webcam';
+            document.getElementById('startOverlay').style.display = state.sourceMode === 'demo' ? 'flex' : 'none';
+            document.getElementById('btnFlip').style.display = cam ? 'flex' : 'none';
+            document.getElementById('dockCam').classList.toggle('on', cam);
+            document.getElementById('dockRec').classList.toggle('is-rec', state.isRecording);
+        }
+
+        async function openCameraStream(facing) {
+            const portrait = state.aspectRatio === '9:16';
+            const attempts = [
+                { video: { facingMode: { ideal: facing }, width: { ideal: portrait ? 720 : 1280 }, height: { ideal: portrait ? 1280 : 720 }, frameRate: { ideal: 30 } }, audio: { echoCancellation: true, noiseSuppression: false } },
+                { video: { facingMode: { ideal: facing } }, audio: true },
+                { video: true, audio: false }
+            ];
+            let lastErr;
+            for (const c of attempts) {
+                try { return await navigator.mediaDevices.getUserMedia(c); }
+                catch (e) { lastErr = e; if (e.name === 'NotAllowedError' || e.name === 'SecurityError') break; }
+            }
+            throw lastErr;
+        }
+
+        async function startCamera(facing) {
+            if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                showToast(window.isSecureContext ? 'Browser ini tidak mendukung akses kamera.' : 'Kamera hanya bisa dipakai lewat HTTPS (https://) atau localhost.', 'error');
+                return;
+            }
+            try {
+                initAudioEngine();
+                // Lepas kamera lama dulu (banyak HP tidak bisa buka 2 kamera sekaligus)
+                if (state.webcamStream) { state.webcamStream.getTracks().forEach(t => t.stop()); state.webcamStream = null; }
+                if (webcamAudioSource) { try { webcamAudioSource.disconnect(); } catch (e) {} webcamAudioSource = null; }
+
+                const stream = await openCameraStream(facing);
+                state.webcamStream = stream;
+                state.facing = facing;
+                state.sourceMode = 'webcam';
+                state.isPlaying = true;
+
+                clearSource();
+                sourceVideo.srcObject = stream;
+                sourceVideo.muted = true;
+                await sourceVideo.play();
+
+                if (audioCtx && masterExportDest && stream.getAudioTracks().length) {
+                    webcamAudioSource = audioCtx.createMediaStreamSource(stream);
+                    webcamAudioSource.connect(highpassFilter);
+                }
+
+                document.getElementById('timelineSlider').disabled = true;
+                document.getElementById('durationDisplay').textContent = 'LIVE';
+                document.getElementById('webcamBtnText').textContent = 'Stop Webcam';
+                document.getElementById('btnWebcam').classList.add('active-amber');
+                updatePlayPauseUI();
+                setWakeLock(true);
+                showToast(facing === 'user' ? 'Kamera depan aktif.' : 'Kamera belakang aktif.', 'success');
+            } catch (err) {
+                console.error(err);
+                if (state.sourceMode === 'webcam' || state.webcamStream) {
+                    stopWebcamIfActive(); state.sourceMode = 'demo'; clearSource(); updatePlayPauseUI();
+                }
+                const msg = {
+                    NotAllowedError: 'Izin kamera ditolak. Aktifkan izin kamera untuk situs ini di pengaturan browser.',
+                    NotFoundError: 'Kamera tidak ditemukan di perangkat ini.',
+                    NotReadableError: 'Kamera sedang dipakai aplikasi lain. Tutup aplikasi itu lalu coba lagi.',
+                    OverconstrainedError: 'Kamera tidak mendukung pengaturan yang diminta.'
+                }[err && err.name] || 'Gagal mengakses kamera.';
+                showToast(msg, 'error');
+            }
+        }
+
+        async function toggleWebcam() {
+            if (state.sourceMode === 'webcam') {
+                stopWebcamIfActive();
+                state.sourceMode = 'demo';
+                clearSource();
+                document.getElementById('durationDisplay').textContent = '00:00';
+                updatePlayPauseUI();
+                showToast('Kamera dimatikan.', 'info');
+                return;
+            }
+            await startCamera(state.facing);
+        }
+
+        function stopWebcamIfActive() {
+            if (state.webcamStream) {
+                state.webcamStream.getTracks().forEach(track => track.stop());
+                state.webcamStream = null;
+            }
+            if (webcamAudioSource) {
+                try { webcamAudioSource.disconnect(); } catch (e) {}
+                webcamAudioSource = null;
+            }
+            document.getElementById('webcamBtnText').textContent = 'Live Webcam';
+            setWakeLock(false);
+            document.getElementById('btnWebcam').classList.remove('active-amber');
+        }
+
+        /**
+         * Resolve Best Supported MediaRecorder MIME Type for Selected Container (MOV / MP4 / WEBM)
+         */
+        function resolveRecordingConfig(format) {
+            if (format === 'mov' || format === 'mp4') {
+                // Prioritize QuickTime / ISO-BMFF H.264 + AAC containers for native MOV & NLE compatibility (Premiere, QuickTime, CapCut)
+                const qtMp4Candidates = [
+                    'video/quicktime;codecs=avc1.42E01E,mp4a.40.2',
+                    'video/quicktime',
+                    'video/mp4;codecs=avc1.42E01E,mp4a.40.2',
+                    'video/mp4;codecs=avc1,mp4a.40.2',
+                    'video/mp4;codecs=h264,aac',
+                    'video/mp4'
+                ];
+
+                for (const mime of qtMp4Candidates) {
+                    if (MediaRecorder.isTypeSupported(mime)) {
+                        return {
+                            mimeType: mime,
+                            blobType: format === 'mov' ? 'video/quicktime' : 'video/mp4',
+                            ext: format,
+                            isNativeContainer: true
+                        };
+                    }
+                }
+
+                // Fallback when browser lacks native MP4/MOV MediaRecorder muxer (e.g. older Firefox/Chromium builds)
+                const webmFallback = ['video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm']
+                    .find(m => MediaRecorder.isTypeSupported(m)) || '';
+                return {
+                    mimeType: webmFallback,
+                    blobType: webmFallback || 'video/webm',
+                    ext: 'webm',
+                    isNativeContainer: false
+                };
+            }
+
+            // Standard WEBM mode
+            const webmCandidates = [
+                'video/webm;codecs=vp9,opus',
+                'video/webm;codecs=vp8,opus',
+                'video/webm'
+            ];
+            const selectedWebm = webmCandidates.find(type => MediaRecorder.isTypeSupported(type)) || '';
+            return {
+                mimeType: selectedWebm,
+                blobType: 'video/webm',
+                ext: 'webm',
+                isNativeContainer: true
+            };
+        }
+
+        /**
+         * Export / Record Processed Canvas + Audio to .mov, .mp4, or .webm
+         */
+        function toggleRecordExport() {
+            if (state.isRecording) {
+                stopRecordingExport();
+            } else {
+                startRecordingExport();
+            }
+        }
+
+        function startRecordingExport() {
+            initAudioEngine();
+
+            try {
+                // Capture 30fps video stream from processed canvas
+                const canvasStream = outputCanvas.captureStream(30);
+
+                // Combine video track with processed audio track if available
+                const combinedTracks = [...canvasStream.getVideoTracks()];
+                if (masterExportDest && masterExportDest.stream.getAudioTracks().length > 0) {
+                    combinedTracks.push(...masterExportDest.stream.getAudioTracks());
+                }
+
+                const finalStream = new MediaStream(combinedTracks);
+                const selectedFormat = state.exportFormat || 'mov';
+                const recConfig = resolveRecordingConfig(selectedFormat);
+
+                recordedChunks = [];
+                const recorderOptions = { videoBitsPerSecond: 4500000 };
+                if (recConfig.mimeType) {
+                    recorderOptions.mimeType = recConfig.mimeType;
+                }
+
+                mediaRecorder = new MediaRecorder(finalStream, recorderOptions);
+
+                mediaRecorder.ondataavailable = (e) => {
+                    if (e.data && e.data.size > 0) {
+                        recordedChunks.push(e.data);
+                    }
+                };
+
+                mediaRecorder.onstop = () => {
+                    if (!recordedChunks.length) { showToast('Rekaman kosong, tidak ada yang disimpan.', 'error'); return; }
+                    const blob = new Blob(recordedChunks, { type: recConfig.blobType });
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    const timestamp = new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-');
+                    const fileName = `HANDYCAM_HI8_VHS_${timestamp}.${recConfig.ext}`;
+
+                    const doDownload = () => { a.href = url; a.download = fileName; document.body.appendChild(a); a.click(); a.remove(); };
+                    const shareFile = new File([blob], fileName, { type: recConfig.blobType });
+                    if (IS_MOBILE && navigator.canShare && navigator.canShare({ files: [shareFile] })) {
+                        navigator.share({ files: [shareFile], title: 'Handycam Studio' }).catch(err => { if (!err || err.name !== 'AbortError') doDownload(); });
+                    } else doDownload();
+                    setTimeout(() => URL.revokeObjectURL(url), 10000);
+
+                    showToast(`Video berhasil direkam (${fileName})!`, 'success');
+                };
+
+                // Restart video from beginning if file is paused
+                if (state.sourceMode === 'file' && !state.isPlaying) {
+                    sourceVideo.play();
+                    state.isPlaying = true;
+                    updatePlayPauseUI();
+                }
+
+                mediaRecorder.start(250);
+                state.isRecording = true;
+                state.recordStartTime = Date.now();
+
+                // Update Recording UI & Active Format Indicator
+                const upperExt = recConfig.ext.toUpperCase();
+                document.getElementById('recBtnText').textContent = 'STOP & SIMPAN';
+                if (navigator.vibrate) navigator.vibrate(40);
+                document.getElementById('recBtnDot').classList.add('animate-rec');
+                document.getElementById('recFormatStatus').textContent = `EXPORT: ${upperExt} • MEREKAM OUTPUT VIDEO (.${upperExt})...`;
+                document.getElementById('recordingBanner').classList.remove('hidden');
+
+                recTimerInterval = setInterval(() => {
+                    const elapsedSec = Math.floor((Date.now() - state.recordStartTime) / 1000);
+                    document.getElementById('recTimer').textContent = formatMMSS(elapsedSec);
+                }, 500);
+
+                if (selectedFormat !== 'webm' && !recConfig.isNativeContainer) {
+                    showToast('Browser ini tidak bisa merekam MOV/MP4 langsung, hasil akan disimpan sebagai .webm. Konversi dulu sebelum diimpor ke Premiere.', 'info');
+                } else {
+                    showToast(`Perekaman EXPORT: ${upperExt} dimulai! Klik STOP & SIMPAN untuk mengunduh.`, 'info');
+                }
+            } catch (err) {
+                console.error(err);
+                showToast('Browser tidak mendukung perekaman MediaRecorder.', 'error');
+            }
+        }
+
+        function stopRecordingExport() {
+            if (mediaRecorder && mediaRecorder.state !== 'inactive') {
+                mediaRecorder.stop();
+            }
+            state.isRecording = false;
+            clearInterval(recTimerInterval);
+
+            document.getElementById('recBtnText').textContent = 'REKAM / EXPORT';
+            document.getElementById('recBtnDot').classList.remove('animate-rec');
+            document.getElementById('recordingBanner').classList.add('hidden');
+            document.getElementById('recTimer').textContent = '00:00';
+        }
+
+        /**
+         * Take Instant PNG Snapshot of Viewfinder
+         */
+        function takeSnapshot() {
+            const name = `Handycam_${state.params.tapeFormat}_Snapshot.png`;
+            if (navigator.vibrate) navigator.vibrate(25);
+            outputCanvas.toBlob((blob) => {
+                if (!blob) { showToast('Gagal mengambil foto.', 'error'); return; }
+                const file = new File([blob], name, { type: 'image/png' });
+                const download = () => {
+                    const link = document.createElement('a');
+                    link.download = name; link.href = URL.createObjectURL(blob); link.click();
+                    setTimeout(() => URL.revokeObjectURL(link.href), 10000);
+                    showToast('Foto frame viewfinder tersimpan!', 'success');
+                };
+                if (IS_MOBILE && navigator.canShare && navigator.canShare({ files: [file] })) {
+                    navigator.share({ files: [file], title: 'Handycam Studio' }).catch(err => { if (!err || err.name !== 'AbortError') download(); });
+                } else download();
+            }, 'image/png');
+        }
+
+        /**
+         * UI Synchronization Helpers
+         */
+        function updatePlayPauseUI() {
+            const icon = document.getElementById('iconPlayPause');
+            const text = document.getElementById('textPlayPause');
+            if (state.isPlaying) {
+                icon.setAttribute('data-lucide', 'pause');
+                text.textContent = 'PAUSE';
+            } else {
+                icon.setAttribute('data-lucide', 'play');
+                text.textContent = 'PLAY';
+            }
+            lucide.createIcons();
+            updateAudioFilterState();
+        }
+
+        function applyPreset(presetKey) {
+            const preset = PRESETS[presetKey];
+            if (!preset) return;
+
+            Object.assign(state.params, preset);
+            syncControlsFromState();
+
+            // Highlight active preset button
+            document.querySelectorAll('.preset-card').forEach(btn => {
+                if (btn.dataset.preset === presetKey) {
+                    btn.classList.add('active-amber');
+                } else {
+                    btn.classList.remove('active-amber');
+                }
+            });
+
+            showToast(`Preset "${presetKey.toUpperCase()}" diterapkan.`, 'info');
+        }
+
+        function syncControlsFromState() {
+            const p = state.params;
+
+            const sliders = [
+                ['ctrlScanlines', 'valScanlines', p.scanlines, '%'],
+                ['ctrlChroma', 'valChroma', p.chroma, '%'],
+                ['ctrlTracking', 'valTracking', p.tracking, '%'],
+                ['ctrlWarp', 'valWarp', p.warp, '%'],
+                ['ctrlGrain', 'valGrain', p.grain, '%'],
+                ['ctrlSaturation', 'valSaturation', p.saturation, '%'],
+                ['ctrlFade', 'valFade', p.fade, '%'],
+                ['ctrlWarmth', 'valWarmth', p.warmth, '', true],
+                ['ctrlBloom', 'valBloom', p.bloom, '%'],
+                ['ctrlVignette', 'valVignette', p.vignette, '%'],
+                ['ctrlZoom', 'valZoom', p.zoom, 'x', false, true]
+            ];
+
+            sliders.forEach(([inputId, valId, val, suffix, showPlus, isZoom]) => {
+                const el = document.getElementById(inputId);
+                const label = document.getElementById(valId);
+                if (el) el.value = val;
+                if (label) {
+                    if (isZoom) {
+                        label.textContent = (val / 100).toFixed(1) + suffix;
+                    } else {
+                        const prefix = (showPlus && val > 0) ? '+' : '';
+                        label.textContent = `${prefix}${val}${suffix}`;
+                    }
+                }
+            });
+
+            document.getElementById('ctrlAnalogAudio').checked = p.analogAudio;
+            document.getElementById('ctrlNightshot').checked = p.nightshot;
+            document.getElementById('ctrlOsdEnabled').checked = p.osdEnabled;
+            document.getElementById('ctrlTimestampEnabled').checked = p.timestampEnabled;
+            document.getElementById('ctrlCustomDate').value = p.customDate;
+            document.getElementById('ctrlCustomTime').value = p.customTime;
+            document.getElementById('ctrlTapeFormat').value = p.tapeFormat;
+            document.getElementById('ctrlTapeSpeed').value = p.tapeSpeed;
+            document.getElementById('ctrlOsdColor').value = p.osdColor;
+
+            updateAudioFilterState();
+        }
+
+        /* ===== Fungsi inti (hilang dari file asli) ===== */
+        let monitorGain = null, noisePattern = null, outImg = null;
+        let demoTime = 0, lastFrame = 0, glitchUntil = 0, nextGlitch = 0, glitchY = 0;
+        let clockSetAt = 0, clockBase = null, clockStr = null;
+
+        function formatMMSS(sec) {
+            if (!isFinite(sec) || sec < 0) sec = 0;
+            sec = Math.floor(sec);
+            return String(Math.floor(sec / 60)).padStart(2, '0') + ':' + String(sec % 60).padStart(2, '0');
+        }
+
+        function showToast(msg, type = 'info') {
+            const box = document.getElementById('toastContainer');
+            const cls = { info: 'border-sky-500/60 text-sky-100', success: 'border-emerald-500/60 text-emerald-100', error: 'border-red-500/70 text-red-100' };
+            const el = document.createElement('div');
+            el.className = 'pointer-events-auto bg-zinc-900/95 border rounded-lg px-3 py-2 text-xs shadow-lg transition-opacity duration-300 ' + (cls[type] || cls.info);
+            el.textContent = msg;
+            box.appendChild(el);
+            while (box.children.length > 4) box.firstChild.remove();
+            setTimeout(() => { el.style.opacity = '0'; setTimeout(() => el.remove(), 300); }, type === 'error' ? 6000 : 3200);
+        }
+
+        function clearSource() {
+            sourceVideo.onerror = null;
+            sourceVideo.onloadedmetadata = null;
+            sourceVideo.pause();
+            sourceVideo.srcObject = null;
+            sourceVideo.removeAttribute('src');
+            sourceVideo.load();
+            if (state.objUrl) { URL.revokeObjectURL(state.objUrl); state.objUrl = null; }
+        }
+
+        function generateNoiseTexture() {
+            const img = noiseCtx.createImageData(256, 256);
+            for (let i = 0; i < img.data.length; i += 4) {
+                img.data[i] = img.data[i + 1] = img.data[i + 2] = 128 + (Math.random() - 0.5) * 255;
+                img.data[i + 3] = 255;
+            }
+            noiseCtx.putImageData(img, 0, 0);
+            noisePattern = ctx.createPattern(noiseCanvas, 'repeat');
+        }
+
+        function updateCanvasDimensions() {
+            const _dim = { '4:3': [640, 480], '16:9': [640, 360], '9:16': [360, 640] }[state.aspectRatio] || [640, 480];
+            const w = _dim[0], h = _dim[1];
+            outputCanvas.width = bufferCanvas.width = w;
+            outputCanvas.height = bufferCanvas.height = h;
+            bloomCanvas.width = w / 4;
+            bloomCanvas.height = h / 4;
+            outImg = null;
+            canvasWrapper.style.aspectRatio = w + ' / ' + h;
+            if (h > w) { canvasWrapper.style.width = 'min(100%, calc(55vh * 9 / 16))'; canvasWrapper.style.margin = '0 auto'; }
+            else { canvasWrapper.style.width = ''; canvasWrapper.style.margin = ''; }
+            document.getElementById('resIndicator').textContent = w + '×' + h;
+        }
+
+        function initAudioEngine() {
+            if (!audioCtx) {
+                const AC = window.AudioContext || window.webkitAudioContext;
+                if (!AC) return;
+                audioCtx = new AC();
+                highpassFilter = audioCtx.createBiquadFilter(); highpassFilter.type = 'highpass';
+                lowpassFilter = audioCtx.createBiquadFilter(); lowpassFilter.type = 'lowpass';
+                const mix = audioCtx.createGain();
+                monitorGain = audioCtx.createGain();
+                hissGainNode = audioCtx.createGain(); hissGainNode.gain.value = 0;
+                masterExportDest = audioCtx.createMediaStreamDestination();
+                mediaElementSource = audioCtx.createMediaElementSource(sourceVideo);
+                mediaElementSource.connect(highpassFilter);
+                highpassFilter.connect(lowpassFilter);
+                lowpassFilter.connect(mix);
+                const nb = audioCtx.createBuffer(1, audioCtx.sampleRate * 2, audioCtx.sampleRate);
+                const d = nb.getChannelData(0);
+                for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+                const hiss = audioCtx.createBufferSource(); hiss.buffer = nb; hiss.loop = true;
+                const hf = audioCtx.createBiquadFilter(); hf.type = 'highpass'; hf.frequency.value = 2500;
+                hiss.connect(hf); hf.connect(hissGainNode); hissGainNode.connect(mix);
+                hiss.start();
+                mix.connect(monitorGain); monitorGain.connect(audioCtx.destination);
+                mix.connect(masterExportDest);
+            }
+            if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+            updateAudioFilterState();
+        }
+
+        function updateAudioFilterState() {
+            if (!audioCtx || !lowpassFilter) return;
+            const p = state.params, t = audioCtx.currentTime;
+            const cutoff = { SP: 9000, LP: 6500, EP: 4500 }[p.tapeSpeed] || 9000;
+            lowpassFilter.frequency.setTargetAtTime(p.analogAudio ? cutoff : 20000, t, 0.03);
+            highpassFilter.frequency.setTargetAtTime(p.analogAudio ? 90 : 10, t, 0.03);
+            const live = state.sourceMode !== 'demo' && state.isPlaying;
+            hissGainNode.gain.setTargetAtTime(p.analogAudio && live ? 0.012 + (p.grain / 100) * 0.02 : 0, t, 0.05);
+            // Mute hanya membisukan speaker (bukan hasil export); webcam dibisukan agar tidak feedback
+            monitorGain.gain.setTargetAtTime(state.isMuted || state.sourceMode === 'webcam' ? 0 : 1, t, 0.02);
+        }
+
+        function drawDemo(c, W, H, t) {
+            const bars = ['#c0c0c0', '#c0c000', '#00c0c0', '#00c000', '#c000c0', '#c00000', '#0000c0'];
+            const rev = ['#0000c0', '#111', '#c000c0', '#111', '#00c0c0', '#111', '#c0c0c0'];
+            const bw = W / 7, h1 = H * 0.68, h2 = H * 0.1;
+            bars.forEach((col, i) => { c.fillStyle = col; c.fillRect(i * bw, 0, bw + 1, h1); });
+            rev.forEach((col, i) => { c.fillStyle = col; c.fillRect(i * bw, h1, bw + 1, h2); });
+            const g = c.createLinearGradient(0, 0, W, 0);
+            g.addColorStop(0, '#000'); g.addColorStop(1, '#fff');
+            c.fillStyle = g; c.fillRect(0, h1 + h2, W, H - h1 - h2);
+            c.fillStyle = '#fff';
+            c.fillRect((Math.sin(t * 0.0012) * 0.5 + 0.5) * (W - 40), H * 0.3, 36, 36);
+            c.font = Math.round(H * 0.09) + "px VT323, monospace"; c.textAlign = 'center'; c.textBaseline = 'middle';
+            c.fillStyle = '#000'; c.fillText('TEST SIGNAL', W / 2, H * 0.12);
+        }
+
+        function drawOSD(W, H, now) {
+            const p = state.params, col = p.osdColor, fs = Math.round(Math.min(H, W * 0.75) * 0.075), m = Math.round(W * 0.04);
+            const pad = n => String(n).padStart(2, '0');
+            const txt = (str, x, y, align) => {
+                ctx.textAlign = align || 'left'; ctx.textBaseline = 'top';
+                ctx.fillStyle = 'rgba(255,40,40,0.35)'; ctx.fillText(str, x + 1.5, y);
+                ctx.fillStyle = 'rgba(40,80,255,0.35)'; ctx.fillText(str, x - 1.5, y);
+                ctx.fillStyle = col; ctx.fillText(str, x, y);
+            };
+            ctx.save();
+            ctx.font = fs + "px VT323, 'Share Tech Mono', monospace";
+            if (p.osdEnabled) {
+                const file = state.sourceMode === 'file';
+                const blinkOn = Math.floor(now / 600) % 2 === 0;
+                const mode = state.isRecording ? '● REC' : file ? (state.isPlaying ? '▶ PLAY' : '❚❚ PAUSE') : 'STBY';
+                if (!state.isRecording || blinkOn) txt(mode, m, m * 0.7);
+                const sec = file ? sourceVideo.currentTime : state.isRecording ? (Date.now() - state.recordStartTime) / 1000 : (now - state.appStartTime) / 1000;
+                txt(`${Math.floor(sec / 3600)}:${pad(Math.floor(sec / 60) % 60)}:${pad(Math.floor(sec) % 60)}:${pad(Math.floor((sec % 1) * 30))}`, m, m * 0.7 + fs);
+                txt(p.tapeFormat + ' ' + p.tapeSpeed, W - m, m * 0.7, 'right');
+                txt('▮▮▮ BATT', W - m, m * 0.7 + fs, 'right');
+                if (p.nightshot && blinkOn) txt('NIGHTSHOT', W / 2, m * 0.7, 'center');
+                const zy = H - m - fs * 0.9, zw = W * 0.22, z = Math.max(0, (p.zoom - 100) / 120);
+                txt('W', m, zy); txt('T', m + zw + fs * 1.2, zy);
+                ctx.strokeStyle = col; ctx.lineWidth = 2; ctx.strokeRect(m + fs * 0.8, zy + fs * 0.3, zw, fs * 0.35);
+                ctx.fillStyle = col; ctx.fillRect(m + fs * 0.8, zy + fs * 0.3, zw * z, fs * 0.35);
+            }
+            if (p.timestampEnabled) {
+                if (clockStr !== p.customTime) {
+                    clockStr = p.customTime; clockSetAt = now;
+                    const mt = /^(\d{1,2}):(\d{2})(?::(\d{2}))?$/.exec(clockStr.trim());
+                    clockBase = mt ? (+mt[1]) * 3600 + (+mt[2]) * 60 + (+(mt[3] || 0)) : null;
+                }
+                let tt = clockStr;
+                if (clockBase !== null) {
+                    const sc = Math.floor(clockBase + (now - clockSetAt) / 1000) % 86400;
+                    tt = pad(Math.floor(sc / 3600)) + ':' + pad(Math.floor(sc / 60) % 60) + ':' + pad(sc % 60);
+                }
+                txt(p.customDate, W - m, H - m - fs * 1.8, 'right');
+                txt(tt, W - m, H - m - fs * 0.9, 'right');
+            }
+            ctx.restore();
+        }
+
+        function renderPipeline(now) {
+            requestAnimationFrame(renderPipeline);
+            if (now - lastFrame < 33) return; // ~30 fps, seperti camcorder
+            const dt = now - lastFrame; lastFrame = now;
+            try {
+                const p = state.params, W = outputCanvas.width, H = outputCanvas.height;
+                syncMobileUI();
+                if (state.isPlaying) demoTime += dt;
+                state.frameCount++;
+                if (now - state.lastFpsTime >= 1000) {
+                    document.getElementById('fpsIndicator').textContent = state.frameCount + ' FPS';
+                    state.frameCount = 0; state.lastFpsTime = now;
+                }
+
+                // 1. Sumber (cover + zoom + jitter vertikal)
+                ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
+                ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
+                const zoom = p.zoom / 100, jy = (Math.random() - 0.5) * (p.warp / 100) * 3;
+                ctx.save();
+                ctx.translate(W / 2, H / 2 + jy); ctx.scale((state.sourceMode === 'webcam' && state.facing === 'user') ? -zoom : zoom, zoom); ctx.translate(-W / 2, -H / 2);
+                if (state.sourceMode === 'demo') drawDemo(ctx, W, H, demoTime);
+                else if (sourceVideo.readyState >= 2 && sourceVideo.videoWidth > 0) {
+                    const vw = sourceVideo.videoWidth, vh = sourceVideo.videoHeight, sc = Math.max(W / vw, H / vh);
+                    ctx.drawImage(sourceVideo, (W - vw * sc) / 2, (H - vh * sc) / 2, vw * sc, vh * sc);
+                }
+                ctx.restore();
+
+                // 2. Tape warping (geser horizontal per strip)
+                bufferCtx.clearRect(0, 0, W, H);
+                if (p.warp > 0) {
+                    const amp = (p.warp / 100) * 12;
+                    for (let y = 0; y < H; y += 4) {
+                        const off = Math.sin(y * 0.045 + now * 0.006) * amp * 0.4 + (Math.random() - 0.5) * amp * 0.12;
+                        bufferCtx.drawImage(outputCanvas, 0, y, W, 4, off, y, W, 4);
+                    }
+                } else bufferCtx.drawImage(outputCanvas, 0, 0);
+
+                // 3. Pixel pass: chroma split, saturasi, warna, pudar, nightshot
+                const src = bufferCtx.getImageData(0, 0, W, H).data;
+                if (!outImg || outImg.width !== W || outImg.height !== H) outImg = ctx.createImageData(W, H);
+                const out = outImg.data;
+                const dx = Math.round((p.chroma / 100) * 7), sat = p.saturation / 100, f = p.fade / 100;
+                const wm = p.warmth * 0.6, night = p.nightshot, k = 1 - 0.18 * f, lift = 45 * f;
+                for (let y = 0; y < H; y++) {
+                    const row = y * W;
+                    for (let x = 0; x < W; x++) {
+                        const i = (row + x) * 4;
+                        const xr = x + dx < W ? x + dx : W - 1, xb = x - dx > 0 ? x - dx : 0;
+                        let r = src[(row + xr) * 4], g = src[i + 1], b = src[(row + xb) * 4 + 2];
+                        const l = 0.299 * r + 0.587 * g + 0.114 * b;
+                        if (night) { const n = Math.min(255, l * 1.5 + 12); r = n * 0.15; g = n; b = n * 0.25; }
+                        else { r = l + (r - l) * sat + wm; g = l + (g - l) * sat + wm * 0.25; b = l + (b - l) * sat - wm; }
+                        out[i] = r * k + lift; out[i + 1] = g * k + lift; out[i + 2] = b * k + lift; out[i + 3] = 255;
+                    }
+                }
+                ctx.putImageData(outImg, 0, 0);
+
+                // 4. Bloom
+                if (p.bloom > 0) {
+                    bloomCtx.drawImage(outputCanvas, 0, 0, bloomCanvas.width, bloomCanvas.height);
+                    ctx.save();
+                    ctx.globalCompositeOperation = 'screen'; ctx.globalAlpha = (p.bloom / 100) * 0.55;
+                    if ('filter' in ctx) ctx.filter = 'blur(4px) contrast(1.5) brightness(0.9)';
+                    ctx.drawImage(bloomCanvas, 0, 0, W, H);
+                    ctx.restore();
+                }
+
+                // 5. Grain
+                if (p.grain > 0 && noisePattern) {
+                    ctx.save();
+                    ctx.globalCompositeOperation = 'overlay'; ctx.globalAlpha = Math.min(1, (p.grain / 100) * 0.9);
+                    ctx.translate((Math.random() * 256) | 0, (Math.random() * 256) | 0);
+                    ctx.fillStyle = noisePattern; ctx.fillRect(-256, -256, W + 256, H + 256);
+                    ctx.restore();
+                }
+
+                // 6. Scanlines
+                if (p.scanlines > 0) {
+                    ctx.fillStyle = 'rgba(0,0,0,' + ((p.scanlines / 100) * 0.45).toFixed(3) + ')';
+                    ctx.beginPath();
+                    for (let y = 1; y < H; y += 2) ctx.rect(0, y, W, 1);
+                    ctx.fill();
+                }
+
+                // 7. Vignette
+                if (p.vignette > 0) {
+                    const g = ctx.createRadialGradient(W / 2, H / 2, H * 0.25, W / 2, H / 2, Math.hypot(W, H) * 0.55);
+                    g.addColorStop(0, 'rgba(0,0,0,0)');
+                    g.addColorStop(1, 'rgba(0,0,0,' + ((p.vignette / 100) * 0.85).toFixed(2) + ')');
+                    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+                }
+
+                // 8. Tracking: pita bawah (head switching) + glitch acak
+                if (p.tracking > 0) {
+                    const tr = p.tracking / 100, bh = Math.round(H * (0.02 + tr * 0.05)), by = H - bh;
+                    ctx.drawImage(outputCanvas, 0, by, W, bh, (Math.random() - 0.5) * 40 * tr, by, W, bh);
+                    ctx.fillStyle = 'rgba(255,255,255,0.55)';
+                    for (let n = 0; n < 6 + tr * 40; n++) ctx.fillRect(Math.random() * W, by + Math.random() * bh, 10 + Math.random() * 80, 1);
+                    if (now > nextGlitch) {
+                        glitchUntil = now + 250 + Math.random() * 300;
+                        nextGlitch = now + 1500 + Math.random() * (9000 - tr * 7500);
+                        glitchY = Math.random() * H * 0.8;
+                    }
+                    if (now < glitchUntil) {
+                        const gh = (12 + tr * 50) | 0;
+                        ctx.drawImage(outputCanvas, 0, glitchY, W, gh, (Math.random() - 0.5) * 60 * (0.3 + tr), glitchY, W, gh);
+                        ctx.fillStyle = 'rgba(255,255,255,0.15)'; ctx.fillRect(0, glitchY, W, gh);
+                        ctx.fillStyle = 'rgba(255,255,255,0.5)';
+                        for (let n = 0; n < 12; n++) ctx.fillRect(Math.random() * W, glitchY + Math.random() * gh, 20 + Math.random() * 100, 1);
+                    }
+                }
+
+                // 9. OSD
+                drawOSD(W, H, now);
+            } catch (err) {
+                if (!renderPipeline.failed) { renderPipeline.failed = true; console.error('Render error:', err); }
+            }
+        }
+
+        /**
+         * Bind All UI Event Listeners
+         */
+        function bindEvents() {
+            // File upload input
+            document.getElementById('videoUpload').addEventListener('change', (e) => {
+                if (e.target.files && e.target.files[0]) {
+                    loadVideoFile(e.target.files[0]);
+                }
+            });
+
+            // Drag & Drop onto Viewfinder
+            canvasWrapper.addEventListener('dragover', (e) => {
+                e.preventDefault();
+                dropOverlay.classList.remove('opacity-0');
+            });
+            canvasWrapper.addEventListener('dragleave', () => {
+                dropOverlay.classList.add('opacity-0');
+            });
+            canvasWrapper.addEventListener('drop', (e) => {
+                e.preventDefault();
+                dropOverlay.classList.add('opacity-0');
+                if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+                    loadVideoFile(e.dataTransfer.files[0]);
+                }
+            });
+
+            // ===== Kontrol mobile =====
+            document.getElementById('btnStartCam').addEventListener('click', toggleWebcam);
+            document.getElementById('btnFlip').addEventListener('click', () => startCamera(state.facing === 'user' ? 'environment' : 'user'));
+            document.getElementById('dockCam').addEventListener('click', toggleWebcam);
+            document.getElementById('dockUpload').addEventListener('click', () => document.getElementById('videoUpload').click());
+            document.getElementById('dockRec').addEventListener('click', toggleRecordExport);
+            document.getElementById('dockPhoto').addEventListener('click', takeSnapshot);
+            const deck = document.getElementById('controlDeck');
+            document.getElementById('dockFx').addEventListener('click', () => deck.classList.toggle('open'));
+            document.getElementById('btnCloseSheet').addEventListener('click', () => deck.classList.remove('open'));
+            // Cubit dua jari untuk zoom
+            let pinch = null;
+            const tDist = (t) => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
+            canvasWrapper.addEventListener('touchstart', (e) => { if (e.touches.length === 2) pinch = { d: tDist(e.touches), z: state.params.zoom }; }, { passive: true });
+            canvasWrapper.addEventListener('touchmove', (e) => {
+                if (e.touches.length === 2 && pinch) {
+                    e.preventDefault();
+                    const z = Math.max(100, Math.min(220, Math.round(pinch.z * tDist(e.touches) / pinch.d)));
+                    state.params.zoom = z;
+                    document.getElementById('ctrlZoom').value = z;
+                    document.getElementById('valZoom').textContent = (z / 100).toFixed(1) + 'x';
+                }
+            }, { passive: false });
+            canvasWrapper.addEventListener('touchend', (e) => { if (e.touches.length < 2) pinch = null; }, { passive: true });
+
+            // Webcam & Demo Signal buttons
+            document.getElementById('btnWebcam').addEventListener('click', toggleWebcam);
+            document.getElementById('btnDemoMode').addEventListener('click', () => {
+                stopWebcamIfActive();
+                clearSource();
+                state.sourceMode = 'demo';
+                state.isPlaying = true;
+                document.getElementById('timelineSlider').disabled = true;
+                document.getElementById('durationDisplay').textContent = '00:00';
+                updatePlayPauseUI();
+                showToast('Mode Test Signal analog diaktifkan.', 'info');
+            });
+
+            // Transport Controls
+            document.getElementById('btnPlayPause').addEventListener('click', () => {
+                initAudioEngine();
+                state.isPlaying = !state.isPlaying;
+                if (state.sourceMode === 'file' || state.sourceMode === 'webcam') {
+                    if (state.isPlaying) sourceVideo.play();
+                    else sourceVideo.pause();
+                }
+                updatePlayPauseUI();
+            });
+
+            document.getElementById('btnStop').addEventListener('click', () => {
+                if (state.sourceMode === 'file') {
+                    sourceVideo.pause();
+                    sourceVideo.currentTime = 0;
+                    state.isPlaying = false;
+                    updatePlayPauseUI();
+                }
+            });
+
+            document.getElementById('btnMute').addEventListener('click', () => {
+                initAudioEngine();
+                state.isMuted = !state.isMuted;
+                updateAudioFilterState();
+                const icon = document.getElementById('iconVolume');
+                icon.setAttribute('data-lucide', state.isMuted ? 'volume-x' : 'volume-2');
+                lucide.createIcons();
+            });
+
+            // Aspect Ratio Toggle (4:3 vs 16:9)
+            document.getElementById('btnAspect').addEventListener('click', (e) => {
+                const _ar = ['4:3', '16:9', '9:16']; state.aspectRatio = _ar[(_ar.indexOf(state.aspectRatio) + 1) % 3];
+            e.currentTarget.textContent = state.aspectRatio;
+                updateCanvasDimensions();
+            });
+
+            // Timeline Scrubber
+            const timeline = document.getElementById('timelineSlider');
+            sourceVideo.addEventListener('timeupdate', () => {
+                if (state.sourceMode === 'file') {
+                    timeline.value = sourceVideo.currentTime;
+                    document.getElementById('currentTimeDisplay').textContent = formatMMSS(sourceVideo.currentTime);
+                }
+            });
+            timeline.addEventListener('input', (e) => {
+                if (state.sourceMode === 'file') {
+                    sourceVideo.currentTime = parseFloat(e.target.value);
+                    document.getElementById('currentTimeDisplay').textContent = formatMMSS(sourceVideo.currentTime);
+                }
+            });
+
+            // Snapshot & Record Export
+            document.getElementById('btnSnapshot').addEventListener('click', takeSnapshot);
+            document.getElementById('ctrlExportFormat').addEventListener('change', (e) => {
+                state.exportFormat = e.target.value;
+                showToast(`Format export diatur ke ${e.target.value.toUpperCase()} (.${e.target.value})`, 'info');
+            });
+            document.getElementById('btnRecordExport').addEventListener('click', toggleRecordExport);
+
+            // Preset Buttons
+            document.querySelectorAll('.preset-card').forEach(btn => {
+                btn.addEventListener('click', () => applyPreset(btn.dataset.preset));
+            });
+
+            document.getElementById('btnResetParams').addEventListener('click', () => applyPreset('hi8'));
+
+            // Control Deck Tabs
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const targetTab = btn.dataset.tab;
+                    document.querySelectorAll('.tab-btn').forEach(b => {
+                        b.classList.remove('active-amber');
+                        b.classList.add('text-zinc-300');
+                    });
+                    btn.classList.add('active-amber');
+                    btn.classList.remove('text-zinc-300');
+
+                    document.querySelectorAll('.tab-panel').forEach(panel => {
+                        panel.classList.add('hidden');
+                        panel.classList.remove('flex');
+                    });
+                    const activePanel = document.getElementById(`tab-${targetTab}`);
+                    activePanel.classList.remove('hidden');
+                    activePanel.classList.add('flex');
+                });
+            });
+
+            // Parameter Sliders Binding
+            const bindSlider = (id, paramKey, valId, suffix = '%', showPlus = false, isZoom = false) => {
+                const el = document.getElementById(id);
+                const label = document.getElementById(valId);
+                el.addEventListener('input', (e) => {
+                    const num = Number(e.target.value);
+                    state.params[paramKey] = num;
+                    if (isZoom) {
+                        label.textContent = (num / 100).toFixed(1) + suffix;
+                    } else {
+                        const prefix = (showPlus && num > 0) ? '+' : '';
+                        label.textContent = `${prefix}${num}${suffix}`;
+                    }
+                });
+            };
+
+            bindSlider('ctrlScanlines', 'scanlines', 'valScanlines', '%');
+            bindSlider('ctrlChroma', 'chroma', 'valChroma', '%');
+            bindSlider('ctrlTracking', 'tracking', 'valTracking', '%');
+            bindSlider('ctrlWarp', 'warp', 'valWarp', '%');
+            bindSlider('ctrlGrain', 'grain', 'valGrain', '%');
+            bindSlider('ctrlSaturation', 'saturation', 'valSaturation', '%');
+            bindSlider('ctrlFade', 'fade', 'valFade', '%');
+            bindSlider('ctrlWarmth', 'warmth', 'valWarmth', '', true);
+            bindSlider('ctrlBloom', 'bloom', 'valBloom', '%');
+            bindSlider('ctrlVignette', 'vignette', 'valVignette', '%');
+            bindSlider('ctrlZoom', 'zoom', 'valZoom', 'x', false, true);
+
+            // Checkboxes & OSD Inputs
+            document.getElementById('ctrlAnalogAudio').addEventListener('change', (e) => {
+                state.params.analogAudio = e.target.checked;
+                updateAudioFilterState();
+            });
+            document.getElementById('ctrlNightshot').addEventListener('change', (e) => {
+                state.params.nightshot = e.target.checked;
+            });
+            document.getElementById('ctrlOsdEnabled').addEventListener('change', (e) => {
+                state.params.osdEnabled = e.target.checked;
+            });
+            document.getElementById('ctrlTimestampEnabled').addEventListener('change', (e) => {
+                state.params.timestampEnabled = e.target.checked;
+            });
+            document.getElementById('ctrlCustomDate').addEventListener('input', (e) => {
+                state.params.customDate = e.target.value;
+            });
+            document.getElementById('ctrlCustomTime').addEventListener('input', (e) => {
+                state.params.customTime = e.target.value;
+            });
+            document.getElementById('ctrlTapeFormat').addEventListener('change', (e) => {
+                state.params.tapeFormat = e.target.value;
+            });
+            document.getElementById('ctrlTapeSpeed').addEventListener('change', (e) => {
+                state.params.tapeSpeed = e.target.value;
+                updateAudioFilterState();
+            });
+            document.getElementById('ctrlOsdColor').addEventListener('change', (e) => {
+                state.params.osdColor = e.target.value;
+            });
+        }
+
+        // Bootstrap App on Window Load
+        window.onload = function () {
+            if (window.matchMedia('(max-width:1023px) and (orientation:portrait)').matches) { state.aspectRatio = '9:16'; document.getElementById('btnAspect').textContent = '9:16'; }
+            if (document.fonts) document.fonts.load('20px VT323').catch(() => {});
+            generateNoiseTexture();
+            updateCanvasDimensions();
+            syncControlsFromState();
+            bindEvents();
+            requestAnimationFrame(renderPipeline);
+        };
+    </script>
+<script>
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
+        }
+    </script>
+</body>
+</html>
